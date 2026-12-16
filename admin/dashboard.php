@@ -41,6 +41,7 @@ for ($i = 6; $i >= 0; $i--) {
 
     $days[] = ['day' => $day_name, 'count' => $count];
 }
+$max_day_count = max(array_column($days, 'count'));
 
 // Get recent pending or in-progress complaints
 $recent = $pdo->query("
@@ -65,12 +66,16 @@ $flash = get_flash();
   <link rel="stylesheet" href="<?php echo $base; ?>assets/css/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell admin-app-shell">
     <?php require __DIR__ . '/../includes/admin-sidebar.php'; ?>
     <div class="app-body">
       <?php require __DIR__ . '/../includes/header.php'; ?>
       <main class="app-main">
-        <h1><?php echo $greeting; ?>, <?php echo e($admin_name); ?>.</h1>
+        <section class="page-head admin-welcome">
+          <p class="eyebrow">Admin overview</p>
+          <h1><?php echo $greeting; ?>, <?php echo e($admin_name); ?>.</h1>
+          <p>Here’s what’s happening across your campus today.</p>
+        </section>
 
         <?php if ($flash): ?>
           <div class="form-alert <?php if ($flash['type'] == 'success') echo 'success'; ?>">
@@ -79,24 +84,25 @@ $flash = get_flash();
         <?php endif; ?>
 
         <section class="stats-grid admin-stats">
-          <div class="stat-card"><div><p>Total</p><strong><?php echo $total; ?></strong></div></div>
+          <div class="stat-card"><div><p>Total Complaints</p><strong><?php echo $total; ?></strong></div></div>
           <div class="stat-card"><div><p>Pending</p><strong><?php echo $pending; ?></strong></div></div>
           <div class="stat-card"><div><p>In Progress</p><strong><?php echo $in_progress; ?></strong></div></div>
-          <div class="stat-card"><div><p>Resolved</p><strong><?php echo $resolved; ?></strong><span><?php echo $rate; ?>% rate</span></div></div>
-          <div class="stat-card"><div><p>Students</p><strong><?php echo $students; ?></strong></div></div>
+          <div class="stat-card"><div><p>Resolved</p><strong><?php echo $resolved; ?></strong><span><?php echo $rate; ?>% of complaints</span></div></div>
+          <div class="stat-card"><div><p>Total Students</p><strong><?php echo $students; ?></strong></div></div>
         </section>
 
         <section class="admin-dashboard">
           <div class="panel activity-panel">
-            <h2>Last 7 Days</h2>
-            <div class="chart">
+            <div class="panel-head">
+              <div><h2>Complaint Activity</h2><p>Complaints received in the last 7 days</p></div>
+            </div>
+            <div class="chart" role="img" aria-label="Complaint activity for the last seven days">
               <?php foreach ($days as $d): ?>
                 <?php
-                  $h = $d['count'] * 20;
-                  if ($h < 5) { $h = 5; }
-                  if ($h > 100) { $h = 100; }
+                  $h = $max_day_count > 0 ? max(8, round(($d['count'] / $max_day_count) * 100)) : 8;
                 ?>
-                <div class="bar" title="<?php echo $d['count']; ?> complaints">
+                <div class="bar" title="<?php echo (int) $d['count']; ?> complaints">
+                  <span class="bar-count"><?php echo (int) $d['count']; ?></span>
                   <i style="height: <?php echo $h; ?>%;"></i>
                   <span><?php echo e($d['day']); ?></span>
                 </div>
@@ -119,7 +125,8 @@ $flash = get_flash();
                     <tr>
                       <th>ID</th>
                       <th>Student</th>
-                      <th>Title</th>
+                      <th>Complaint</th>
+                      <th>Category</th>
                       <th>Date</th>
                       <th>Status</th>
                       <th>Action</th>
@@ -128,12 +135,13 @@ $flash = get_flash();
                   <tbody>
                     <?php foreach ($recent as $row): ?>
                       <tr>
-                        <td><?php echo e($row['complaint_code']); ?></td>
-                        <td><?php echo e($row['student_name']); ?></td>
-                        <td><?php echo e($row['title']); ?></td>
-                        <td><?php echo format_date($row['created_at']); ?></td>
-                        <td><?php echo status_badge($row['status']); ?></td>
-                        <td><a href="complaint_details.php?id=<?php echo $row['id']; ?>">View &rarr;</a></td>
+                        <td data-label="ID"><?php echo e($row['complaint_code']); ?></td>
+                        <td data-label="Student"><?php echo e($row['student_name']); ?></td>
+                        <td data-label="Complaint"><?php echo e($row['title']); ?></td>
+                        <td data-label="Category"><?php echo e($row['category']); ?></td>
+                        <td data-label="Date"><?php echo format_date($row['created_at'], true); ?></td>
+                        <td data-label="Status"><?php echo status_badge($row['status']); ?></td>
+                        <td data-label="Action"><a href="complaint_details.php?id=<?php echo $row['id']; ?>">View &rarr;</a></td>
                       </tr>
                     <?php endforeach; ?>
                   </tbody>

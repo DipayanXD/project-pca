@@ -89,29 +89,31 @@ $crumb_title = 'All Complaints';
 
         <section class="panel table-panel">
           <form class="table-controls" method="GET" action="complaints.php">
-            <input name="q" value="<?php echo e($search); ?>" placeholder="Search..." />
-            <select name="status">
-              <option value="">All statuses</option>
-              <option value="Pending" <?php if ($status == 'Pending') echo 'selected'; ?>>Pending</option>
-              <option value="In Progress" <?php if ($status == 'In Progress') echo 'selected'; ?>>In Progress</option>
-              <option value="Resolved" <?php if ($status == 'Resolved') echo 'selected'; ?>>Resolved</option>
-              <option value="Rejected" <?php if ($status == 'Rejected') echo 'selected'; ?>>Rejected</option>
-            </select>
-            <select name="category">
-              <option value="">All categories</option>
-              <option value="Infrastructure" <?php if ($category == 'Infrastructure') echo 'selected'; ?>>Infrastructure</option>
-              <option value="IT" <?php if ($category == 'IT') echo 'selected'; ?>>IT</option>
-              <option value="Facilities" <?php if ($category == 'Facilities') echo 'selected'; ?>>Facilities</option>
-              <option value="Laboratory" <?php if ($category == 'Laboratory') echo 'selected'; ?>>Laboratory</option>
-              <option value="Other" <?php if ($category == 'Other') echo 'selected'; ?>>Other</option>
-            </select>
-            <select name="sort">
-              <option value="new" <?php if ($sort == 'new') echo 'selected'; ?>>Newest first</option>
-              <option value="old" <?php if ($sort == 'old') echo 'selected'; ?>>Oldest first</option>
-              <option value="status" <?php if ($sort == 'status') echo 'selected'; ?>>Status</option>
-            </select>
-            <button class="button secondary small" type="submit">Filter</button>
-            <a class="button secondary small" href="complaints.php">Reset</a>
+            <input class="table-search" type="search" name="q" value="<?php echo e($search); ?>" placeholder="Search complaints..." aria-label="Search complaints" />
+            <div class="filter-row">
+              <select name="status" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option value="Pending" <?php if ($status == 'Pending') echo 'selected'; ?>>Pending</option>
+                <option value="In Progress" <?php if ($status == 'In Progress') echo 'selected'; ?>>In Progress</option>
+                <option value="Resolved" <?php if ($status == 'Resolved') echo 'selected'; ?>>Resolved</option>
+                <option value="Rejected" <?php if ($status == 'Rejected') echo 'selected'; ?>>Rejected</option>
+              </select>
+              <select name="category" aria-label="Filter by category">
+                <option value="">All categories</option>
+                <option value="Infrastructure" <?php if ($category == 'Infrastructure') echo 'selected'; ?>>Infrastructure</option>
+                <option value="IT" <?php if ($category == 'IT') echo 'selected'; ?>>IT</option>
+                <option value="Facilities" <?php if ($category == 'Facilities') echo 'selected'; ?>>Facilities</option>
+                <option value="Laboratory" <?php if ($category == 'Laboratory') echo 'selected'; ?>>Laboratory</option>
+                <option value="Other" <?php if ($category == 'Other') echo 'selected'; ?>>Other</option>
+              </select>
+              <select name="sort" aria-label="Sort complaints">
+                <option value="new" <?php if ($sort == 'new') echo 'selected'; ?>>Newest first</option>
+                <option value="old" <?php if ($sort == 'old') echo 'selected'; ?>>Oldest first</option>
+                <option value="status" <?php if ($sort == 'status') echo 'selected'; ?>>Status</option>
+              </select>
+              <button class="button secondary small" type="submit">Filter</button>
+              <a class="button secondary small" href="complaints.php">Reset</a>
+            </div>
           </form>
 
           <?php if (empty($complaints)): ?>

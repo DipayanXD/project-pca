@@ -55,14 +55,16 @@ $crumb_title = 'Users';
 
         <section class="panel table-panel">
           <form class="table-controls" method="GET" action="users.php">
-            <input name="q" value="<?php echo e($search); ?>" placeholder="Search name or email" />
-            <select name="role">
-              <option value="">All roles</option>
-              <option value="student" <?php if ($role == 'student') echo 'selected'; ?>>Student</option>
-              <option value="admin" <?php if ($role == 'admin') echo 'selected'; ?>>Administrator</option>
-            </select>
-            <button class="button secondary small" type="submit">Search</button>
-            <a class="button secondary small" href="users.php">Reset</a>
+            <input class="table-search" type="search" name="q" value="<?php echo e($search); ?>" placeholder="Search name or email" aria-label="Search users" />
+            <div class="filter-row">
+              <select name="role" aria-label="Filter by role">
+                <option value="">All roles</option>
+                <option value="student" <?php if ($role == 'student') echo 'selected'; ?>>Student</option>
+                <option value="admin" <?php if ($role == 'admin') echo 'selected'; ?>>Administrator</option>
+              </select>
+              <button class="button secondary small" type="submit">Search</button>
+              <a class="button secondary small" href="users.php">Reset</a>
+            </div>
           </form>
 
           <?php if (empty($users)): ?>

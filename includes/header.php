@@ -35,6 +35,11 @@ if (!isset($crumb_title)) {
   <button class="mobile-menu" data-mobile-nav>&#9776;</button>
   <div class="crumb">Campus Resolve <span>/</span> <?php echo e($crumb_title); ?></div>
   <div class="header-actions">
+    <?php if (is_admin()): ?>
+      <span class="icon-button notification-indicator" role="img" aria-label="Notifications" title="Notifications">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+      </span>
+    <?php endif; ?>
     <div class="user-dropdown-wrapper">
       <button class="user-menu" type="button" id="user-menu-button" aria-expanded="false">
         <span class="avatar"><?php echo e($initials); ?></span>
