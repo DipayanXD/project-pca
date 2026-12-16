@@ -19,12 +19,12 @@ function is_logged_in() {
 
 // Check if user is an admin
 function is_admin() {
-    return is_logged_in() && $_SESSION['user']['role'] == 'admin';
+    return is_logged_in() && ($_SESSION['user']['role'] ?? '') === 'admin';
 }
 
 // Check if user is a student
 function is_student() {
-    return is_logged_in() && $_SESSION['user']['role'] == 'student';
+    return is_logged_in() && ($_SESSION['user']['role'] ?? '') === 'student';
 }
 
 // Save a flash message in session
@@ -60,8 +60,9 @@ function csrf_field() {
 
 // Check submitted CSRF token
 function validate_csrf() {
-    if (isset($_POST['csrf_token']) && isset($_SESSION['csrf_token'])) {
-        return hash_equals($_SESSION['csrf_token'], $_POST['csrf_token']);
+    $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (is_string($token) && $token !== '' && isset($_SESSION['csrf_token'])) {
+        return hash_equals($_SESSION['csrf_token'], $token);
     }
     return false;
 }

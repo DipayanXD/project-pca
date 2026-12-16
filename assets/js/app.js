@@ -5,7 +5,24 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!toastBox) return;
     var box = document.createElement("div");
     box.className = "toast " + (type || "info");
-    box.textContent = message;
+
+    var icon = document.createElement("span");
+    icon.textContent = type === "success" ? "✓" : "i";
+
+    var text = document.createElement("p");
+    text.textContent = message;
+
+    var closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Dismiss notification");
+    closeBtn.textContent = "×";
+    closeBtn.addEventListener("click", function () {
+      box.remove();
+    });
+
+    box.appendChild(icon);
+    box.appendChild(text);
+    box.appendChild(closeBtn);
     toastBox.appendChild(box);
     setTimeout(function () {
       box.remove();
@@ -18,10 +35,20 @@ document.addEventListener("DOMContentLoaded", function () {
   if (menuBtn && menu) {
     menuBtn.addEventListener("click", function (e) {
       e.stopPropagation();
-      menu.classList.toggle("is-open");
+      var open = menu.classList.toggle("is-open");
+      menuBtn.setAttribute("aria-expanded", String(open));
     });
-    document.addEventListener("click", function () {
-      menu.classList.remove("is-open");
+    document.addEventListener("click", function (e) {
+      if (!menuBtn.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.remove("is-open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        menu.classList.remove("is-open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
     });
   }
 
@@ -79,6 +106,12 @@ document.addEventListener("DOMContentLoaded", function () {
           msg = "This field is required.";
         } else if (input.type === "email" && input.value.indexOf("@") === -1) {
           msg = "Enter a valid email address.";
+        } else if (
+          input.name === "confirmPassword" &&
+          this.elements.password &&
+          input.value !== this.elements.password.value
+        ) {
+          msg = "Passwords do not match.";
         }
         if (err) err.textContent = msg;
         if (msg !== "") ok = false;

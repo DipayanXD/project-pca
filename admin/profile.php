@@ -21,12 +21,12 @@ $email = $admin['email'];
 $department = $admin['department'];
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $name = trim($_POST['name']);
-    $email = trim($_POST['email']);
-    $department = trim($_POST['department']);
-    $old_pass = $_POST['current_password'];
-    $new_pass = $_POST['new_password'];
-    $confirm_pass = $_POST['confirm_password'];
+    $name = trim((string) ($_POST['name'] ?? ''));
+    $email = trim((string) ($_POST['email'] ?? ''));
+    $department = trim((string) ($_POST['department'] ?? ''));
+    $old_pass = (string) ($_POST['current_password'] ?? '');
+    $new_pass = (string) ($_POST['new_password'] ?? '');
+    $confirm_pass = (string) ($_POST['confirm_password'] ?? '');
 
     if (!validate_csrf()) {
         $error = 'Invalid security token. Please try again.';
@@ -89,7 +89,7 @@ $initials = user_initials($admin['name']);
         <h1>Admin Profile</h1>
 
         <?php if ($flash): ?>
-          <div class="form-alert success"><?php echo e($flash['message']); ?></div>
+          <div class="form-alert <?php if ($flash['type'] == 'success') echo 'success'; ?>"><?php echo e($flash['message']); ?></div>
         <?php endif; ?>
 
         <?php if ($error != ''): ?>

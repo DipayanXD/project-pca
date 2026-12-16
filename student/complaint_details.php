@@ -7,11 +7,8 @@ require_once __DIR__ . '/../includes/auth_check_student.php';
 $user = current_user();
 $user_id = $user['id'];
 
-$id = 0;
-if (isset($_GET['id'])) {
-    $id = (int) $_GET['id'];
-}
-if ($id < 1) {
+$id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+if (!$id || $id < 1) {
     header('Location: complaints.php');
     exit;
 }
@@ -85,7 +82,7 @@ $flash = get_flash();
 
         <section class="panel detail-section">
           <h2>Details</h2>
-          <p><?php echo e($complaint['description']); ?></p>
+          <p class="detail-description"><?php echo nl2br(e($complaint['description'])); ?></p>
           <p><strong>Submitted:</strong> <?php echo e(format_date($complaint['created_at'], true)); ?></p>
 
           <?php if (!empty($complaint['attachment'])): ?>
@@ -96,14 +93,14 @@ $flash = get_flash();
           <?php endif; ?>
 
           <?php if ($complaint['status'] == 'Pending'): ?>
-            <p>
+            <div class="detail-actions" style="display:flex;gap:8px;margin-top:14px;">
               <a class="button secondary small" href="submit_complaint.php?id=<?php echo $complaint['id']; ?>">Edit</a>
               <form method="post" action="complaints.php" style="display:inline;" onsubmit="return confirm('Delete this complaint?');">
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="complaint_id" value="<?php echo $complaint['id']; ?>" />
                 <button class="button danger small" type="submit">Delete</button>
               </form>
-            </p>
+            </div>
           <?php endif; ?>
         </section>
 

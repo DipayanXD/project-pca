@@ -2,6 +2,7 @@
 $base = '../';
 require_once __DIR__ . '/../config/db_connect.php';
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/attachments.php';
 require_once __DIR__ . '/../includes/auth_check_student.php';
 
 $user = current_user();
@@ -12,12 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (!validate_csrf()) {
         set_flash('Invalid security token. Please try again.', 'error');
     } else {
-        $id = 0;
-        if (isset($_POST['complaint_id'])) {
-            $id = (int) $_POST['complaint_id'];
-        }
+        $id = filter_var($_POST['complaint_id'] ?? null, FILTER_VALIDATE_INT);
 
-        if ($id > 0) {
+        if ($id && $id > 0) {
             $stmt = $pdo->prepare("SELECT attachment FROM complaints WHERE id = ? AND user_id = ? AND status = 'Pending'");
             $stmt->execute([$id, $user_id]);
             $row = $stmt->fetch();
@@ -27,8 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $del->execute([$id, $user_id]);
 
                 if (!empty($row['attachment'])) {
-                    $file = dirname(__DIR__) . '/' . $row['attachment'];
-                    if (is_file($file)) {
+                    $file = complaint_attachment_file($row['attachment']);
+                    if ($file !== null && is_file($file)) {
                         unlink($file);
                     }
                 }

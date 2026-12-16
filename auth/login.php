@@ -17,8 +17,8 @@ $error = '';
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $email = trim($_POST['email']);
-    $password = $_POST['password'];
+    $email = trim((string) ($_POST['email'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
 
     if (!validate_csrf()) {
         $error = 'Invalid security token. Please try again.';
@@ -31,10 +31,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
+        // Allow alias like dipayan.das@admin.com -> dipayan@admin.com
+        if (!$user && str_ends_with(strtolower($email), '@admin.com')) {
+            $parts = explode('@', strtolower($email));
+            $first = explode('.', $parts[0])[0];
+            $stmt2 = $pdo->prepare("SELECT * FROM users WHERE email = ? LIMIT 1");
+            $stmt2->execute([$first . '@admin.com']);
+            $user = $stmt2->fetch();
+        }
+
         if ($user && password_verify($password, $user['password'])) {
             if ($user['status'] != 'active') {
                 $error = 'Your account is inactive.';
             } else {
+                unset($user['password']);
                 $_SESSION['user'] = $user;
                 set_flash('Welcome back, ' . $user['name'] . '!', 'success');
 

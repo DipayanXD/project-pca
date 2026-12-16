@@ -2,15 +2,16 @@
 $base = '../';
 require_once __DIR__ . '/../config/db_connect.php';
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/attachments.php';
 require_once __DIR__ . '/../includes/auth_check_student.php';
 
 $user = current_user();
 $user_id = $user['id'];
 $categories = ['Infrastructure', 'IT', 'Facilities', 'Laboratory', 'Other'];
 
-$id = 0;
-if (isset($_GET['id'])) {
-    $id = (int) $_GET['id'];
+$id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+if (!$id || $id < 1) {
+    $id = 0;
 }
 $is_editing = false;
 $existing = null;
@@ -46,10 +47,10 @@ if ($id > 0) {
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $title = trim($_POST['title']);
-    $category = trim($_POST['category']);
-    $location = trim($_POST['location']);
-    $description = trim($_POST['description']);
+    $title = trim((string) ($_POST['title'] ?? ''));
+    $category = trim((string) ($_POST['category'] ?? ''));
+    $location = trim((string) ($_POST['location'] ?? ''));
+    $description = trim((string) ($_POST['description'] ?? ''));
     $remove_attachment = isset($_POST['remove_attachment']);
 
     if (!validate_csrf()) {
@@ -88,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 if (!is_dir($folder)) {
                     mkdir($folder, 0755, true);
                 }
-                $new_name = uniqid('file_') . '.' . $allowed_mimes[$mime];
+                $new_name = bin2hex(random_bytes(16)) . '.' . $allowed_mimes[$mime];
                 if (move_uploaded_file($file['tmp_name'], $folder . '/' . $new_name)) {
                     $uploaded_path = 'uploads/complaints/' . $new_name;
                 } else {
@@ -101,14 +102,21 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($error == '') {
         if ($is_editing) {
             $attachment = $existing['attachment'];
+            $old_file = null;
             if ($uploaded_path != null) {
                 $attachment = $uploaded_path;
+                $old_file = complaint_attachment_file($existing['attachment']);
             } elseif ($remove_attachment) {
                 $attachment = null;
+                $old_file = complaint_attachment_file($existing['attachment']);
             }
 
-            $up = $pdo->prepare("UPDATE complaints SET title = ?, category = ?, location = ?, description = ?, attachment = ? WHERE id = ? AND user_id = ?");
+            $up = $pdo->prepare("UPDATE complaints SET title = ?, category = ?, location = ?, description = ?, attachment = ? WHERE id = ? AND user_id = ? AND status = 'Pending'");
             $up->execute([$title, $category, $location, $description, $attachment, $id, $user_id]);
+
+            if ($old_file !== null && is_file($old_file)) {
+                unlink($old_file);
+            }
 
             $log = $pdo->prepare("INSERT INTO complaint_updates (complaint_id, admin_id, status, remark) VALUES (?, NULL, 'Submitted', 'Complaint updated by student.')");
             $log->execute([$id]);
@@ -117,10 +125,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             header("Location: complaint_details.php?id=$id");
             exit;
         } else {
-            $code = 'CR-' . rand(1050, 9999);
+            do {
+                $code = 'CR-' . random_int(1050, 9999);
+                $codeCheck = $pdo->prepare("SELECT id FROM complaints WHERE complaint_code = ?");
+                $codeCheck->execute([$code]);
+            } while ($codeCheck->fetch());
+
             $ins = $pdo->prepare("INSERT INTO complaints (complaint_code, user_id, title, category, location, description, attachment, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending')");
             $ins->execute([$code, $user_id, $title, $category, $location, $description, $uploaded_path]);
-            $new_id = $pdo->lastInsertId();
+            $new_id = (int) $pdo->lastInsertId();
 
             $log = $pdo->prepare("INSERT INTO complaint_updates (complaint_id, admin_id, status, remark) VALUES (?, NULL, 'Submitted', 'Complaint registered in system.')");
             $log->execute([$new_id]);
@@ -196,7 +209,7 @@ if ($is_editing) {
 
           <label class="field">
             <span>Attachment (Optional, PDF/Image up to 10 MB)</span>
-            <input type="file" name="attachment" />
+            <input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png,.webp" />
           </label>
 
           <?php if ($is_editing && !empty($existing['attachment'])): ?>

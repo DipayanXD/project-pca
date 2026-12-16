@@ -36,7 +36,7 @@ if (!isset($crumb_title)) {
   <div class="crumb">Campus Resolve <span>/</span> <?php echo e($crumb_title); ?></div>
   <div class="header-actions">
     <div class="user-dropdown-wrapper">
-      <button class="user-menu" type="button" id="user-menu-button">
+      <button class="user-menu" type="button" id="user-menu-button" aria-expanded="false">
         <span class="avatar"><?php echo e($initials); ?></span>
         <span class="user-name"><?php echo e($first_name); ?></span>
         <span>&#9662;</span>

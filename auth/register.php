@@ -19,11 +19,11 @@ $email = '';
 $department = '';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $name = trim($_POST['name']);
-    $email = trim($_POST['email']);
-    $department = trim($_POST['department']);
-    $password = $_POST['password'];
-    $confirm = $_POST['confirmPassword'];
+    $name = trim((string) ($_POST['name'] ?? ''));
+    $email = trim((string) ($_POST['email'] ?? ''));
+    $department = trim((string) ($_POST['department'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
+    $confirm = (string) ($_POST['confirmPassword'] ?? '');
 
     if (!validate_csrf()) {
         $error = 'Invalid security token. Please try again.';
@@ -45,12 +45,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $error = 'An account with this email already exists.';
         } else {
             $role = 'student';
-            $user_code = 'ST-' . rand(2100, 9999);
+            do {
+                $user_code = 'ST-' . random_int(2100, 9999);
+                $codeCheck = $pdo->prepare("SELECT id FROM users WHERE user_code = ?");
+                $codeCheck->execute([$user_code]);
+            } while ($codeCheck->fetch());
             $hash = password_hash($password, PASSWORD_DEFAULT);
 
             $stmt = $pdo->prepare("INSERT INTO users (user_code, name, email, password, role, department, status) VALUES (?, ?, ?, ?, ?, ?, 'active')");
             $stmt->execute([$user_code, $name, $email, $hash, $role, $department]);
-            $new_id = $pdo->lastInsertId();
+            $new_id = (int) $pdo->lastInsertId();
 
             $_SESSION['user'] = [
                 'id'         => $new_id,

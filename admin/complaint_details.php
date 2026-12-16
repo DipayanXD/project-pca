@@ -7,40 +7,9 @@ require_once __DIR__ . '/../includes/helpers.php';
 $user = current_user();
 $admin_id = $user['id'];
 
-$id = 0;
-if (isset($_GET['id'])) {
-    $id = (int) $_GET['id'];
-}
-if ($id < 1) {
+$id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+if (!$id || $id < 1) {
     header('Location: complaints.php');
-    exit;
-}
-
-// Save status and remark when form is submitted
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    if (!validate_csrf()) {
-        set_flash('Invalid security token. Please try again.', 'error');
-    } else {
-        $status = trim($_POST['status']);
-        $remark = trim($_POST['remark']);
-        $allowed = ['Pending', 'In Progress', 'Resolved', 'Rejected'];
-
-        if (in_array($status, $allowed)) {
-            $stmt = $pdo->prepare("UPDATE complaints SET status = ?, updated_at = NOW() WHERE id = ?");
-            $stmt->execute([$status, $id]);
-
-            if ($remark == '') {
-                $remark = "Status updated to $status by administrator.";
-            }
-
-            $log = $pdo->prepare("INSERT INTO complaint_updates (complaint_id, admin_id, status, remark, created_at) VALUES (?, ?, ?, ?, NOW())");
-            $log->execute([$id, $admin_id, $status, $remark]);
-
-            set_flash("Complaint updated to $status.", 'success');
-        }
-    }
-
-    header("Location: complaint_details.php?id=$id");
     exit;
 }
 
@@ -55,7 +24,38 @@ $stmt->execute([$id]);
 $complaint = $stmt->fetch();
 
 if (!$complaint) {
+    set_flash('Complaint not found.', 'error');
     header('Location: complaints.php');
+    exit;
+}
+
+// Save status and remark when form is submitted
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!validate_csrf()) {
+        set_flash('Invalid security token. Please try again.', 'error');
+    } else {
+        $status = trim((string) ($_POST['status'] ?? ''));
+        $remark = trim((string) ($_POST['remark'] ?? ''));
+        $allowed = ['Pending', 'In Progress', 'Resolved', 'Rejected'];
+
+        if (in_array($status, $allowed, true)) {
+            $stmt = $pdo->prepare("UPDATE complaints SET status = ?, updated_at = NOW() WHERE id = ?");
+            $stmt->execute([$status, $id]);
+
+            if ($remark == '') {
+                $remark = "Status updated to $status by administrator.";
+            }
+
+            $log = $pdo->prepare("INSERT INTO complaint_updates (complaint_id, admin_id, status, remark, created_at) VALUES (?, ?, ?, ?, NOW())");
+            $log->execute([$id, (int) $admin_id, $status, $remark]);
+
+            set_flash("Complaint updated to $status.", 'success');
+        } else {
+            set_flash('Please select a valid status.', 'error');
+        }
+    }
+
+    header("Location: complaint_details.php?id=$id");
     exit;
 }
 
@@ -111,7 +111,7 @@ $flash = get_flash();
           <div class="detail-main">
             <section class="panel detail-section">
               <h2>Details</h2>
-              <p><?php echo e($complaint['description']); ?></p>
+              <p class="detail-description"><?php echo nl2br(e($complaint['description'])); ?></p>
               <p><strong>Date:</strong> <?php echo e(format_date($complaint['created_at'], true)); ?></p>
 
               <?php if (!empty($complaint['attachment'])): ?>

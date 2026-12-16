@@ -13,8 +13,8 @@ $error = '';
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $email = trim($_POST['email']);
-    $password = $_POST['password'];
+    $email = trim((string) ($_POST['email'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
 
     if (!validate_csrf()) {
         $error = 'Invalid security token. Please try again.';
@@ -42,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             } elseif ($user['status'] != 'active') {
                 $error = 'Your administrator account is inactive.';
             } else {
+                unset($user['password']);
                 $_SESSION['user'] = $user;
                 set_flash('Welcome back, ' . $user['name'] . '!', 'success');
                 header('Location: ../admin/dashboard.php');
@@ -52,6 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
 }
+
+$flash = get_flash();
 ?>
 <!doctype html>
 <html lang="en">
@@ -74,6 +77,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         <h1>Administrator Portal</h1>
         <p>Sign in with your administrator email and password.</p>
       </div>
+
+      <?php if ($flash): ?>
+        <div class="form-alert <?php if ($flash['type'] == 'success') echo 'success'; ?>">
+          <?php echo e($flash['message']); ?>
+        </div>
+      <?php endif; ?>
 
       <?php if ($error != ''): ?>
         <div class="form-alert"><?php echo e($error); ?></div>

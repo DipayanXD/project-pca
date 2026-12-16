@@ -14,10 +14,15 @@ $complaints = $pdo->query("
     ORDER BY complaints.created_at DESC
 ")->fetchAll();
 
-header('Content-Type: text/csv');
+if (ob_get_level()) {
+    ob_end_clean();
+}
+
+header('Content-Type: text/csv; charset=utf-8');
 header('Content-Disposition: attachment; filename="complaints.csv"');
 
 $file = fopen('php://output', 'w');
+fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 fputcsv($file, ['Code', 'Title', 'Category', 'Location', 'Status', 'Student', 'Email', 'Description', 'Date']);
 
 foreach ($complaints as $row) {
