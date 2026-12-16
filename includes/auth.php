@@ -1,148 +1,89 @@
 <?php
-/**
- * Campus Resolve - Authentication & Session Helper
- */
-
-declare(strict_types=1);
-
-if (session_status() === PHP_SESSION_NONE) {
+// Start session
+if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
 
-/**
- * Get currently authenticated user array or null.
- */
-function current_user(): ?array {
-    return $_SESSION['user'] ?? null;
-}
-
-/**
- * Check if a user session is active.
- */
-function is_logged_in(): bool {
-    return isset($_SESSION['user']) && !empty($_SESSION['user']['id']);
-}
-
-/**
- * Check if the active user is an administrator.
- */
-function is_admin(): bool {
-    return is_logged_in() && ($_SESSION['user']['role'] ?? '') === 'admin';
-}
-
-/**
- * Check if the active user is a student.
- */
-function is_student(): bool {
-    return is_logged_in() && ($_SESSION['user']['role'] ?? '') === 'student';
-}
-
-/**
- * Require authentication. Redirects to login if not authenticated.
- */
-function require_login(string $redirect = ''): void {
-    global $base;
-    $b = $base ?? '../';
-    $target = !empty($redirect) ? $redirect : "{$b}auth/login.php";
-    if (!is_logged_in()) {
-        set_flash('Please sign in to access this page.', 'info');
-        header("Location: {$target}");
-        exit;
-    }
-}
-
-/**
- * Require student role.
- */
-function require_student(): void {
-    global $base;
-    $b = $base ?? '../';
-    require_login("{$b}auth/login.php");
-    if (!is_student()) {
-        if (is_admin()) {
-            header("Location: {$b}admin/dashboard.php");
-            exit;
-        }
-        set_flash('Access restricted to student accounts.', 'error');
-        header("Location: {$b}auth/login.php");
-        exit;
-    }
-}
-
-/**
- * Require admin role.
- */
-function require_admin(): void {
-    global $base;
-    $b = $base ?? '../';
-    require_login("{$b}auth/admin_login.php");
-    if (!is_admin()) {
-        set_flash('Access restricted to administrators.', 'error');
-        header("Location: {$b}student/dashboard.php");
-        exit;
-    }
-}
-
-/**
- * Set a session flash notification.
- */
-function set_flash(string $message, string $type = 'info'): void {
-    $_SESSION['flash'] = [
-        'message' => $message,
-        'type'    => $type, // 'success', 'error', 'info'
-    ];
-}
-
-/**
- * Retrieve and clear the flash notification.
- */
-function get_flash(): ?array {
-    if (isset($_SESSION['flash'])) {
-        $flash = $_SESSION['flash'];
-        unset($_SESSION['flash']);
-        return $flash;
+// Return logged-in user array or null
+function current_user() {
+    if (isset($_SESSION['user'])) {
+        return $_SESSION['user'];
     }
     return null;
 }
 
-/**
- * Generate or get current CSRF token.
- */
-function csrf_token(): string {
+// Check if user is logged in
+function is_logged_in() {
+    return isset($_SESSION['user']) && !empty($_SESSION['user']['id']);
+}
+
+// Check if user is an admin
+function is_admin() {
+    return is_logged_in() && $_SESSION['user']['role'] == 'admin';
+}
+
+// Check if user is a student
+function is_student() {
+    return is_logged_in() && $_SESSION['user']['role'] == 'student';
+}
+
+// Save a flash message in session
+function set_flash($message, $type = 'info') {
+    $_SESSION['flash'] = [
+        'message' => $message,
+        'type'    => $type
+    ];
+}
+
+// Read flash message (cached for the current page so both alert and toast receive it)
+function get_flash() {
+    static $saved = null;
+    if (isset($_SESSION['flash'])) {
+        $saved = $_SESSION['flash'];
+        unset($_SESSION['flash']);
+    }
+    return $saved;
+}
+
+// Create or return CSRF token for forms
+function csrf_token() {
     if (empty($_SESSION['csrf_token'])) {
-        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(16));
     }
     return $_SESSION['csrf_token'];
 }
 
-/**
- * Return hidden HTML input for CSRF.
- */
-function csrf_field(): string {
-    $token = htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8');
-    return '<input type="hidden" name="csrf_token" value="' . $token . '">';
+// Hidden input field for CSRF token
+function csrf_field() {
+    return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') . '">';
 }
 
-/**
- * Validate incoming CSRF token.
- */
-function validate_csrf(): bool {
-    $incoming = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-    return !empty($incoming) && hash_equals($_SESSION['csrf_token'] ?? '', $incoming);
-}
-
-/**
- * Get user initials for avatars.
- */
-function user_initials(?string $name): string {
-    if (!$name) return 'CR';
-    $parts = preg_split('/\s+/', trim($name));
-    $initials = '';
-    foreach ($parts as $p) {
-        if ($p !== '') {
-            $initials .= mb_strtoupper(mb_substr($p, 0, 1));
-        }
-        if (mb_strlen($initials) >= 2) break;
+// Check submitted CSRF token
+function validate_csrf() {
+    if (isset($_POST['csrf_token']) && isset($_SESSION['csrf_token'])) {
+        return hash_equals($_SESSION['csrf_token'], $_POST['csrf_token']);
     }
-    return $initials ?: 'CR';
+    return false;
 }
+
+// Get first two letters of a person's name
+function user_initials($name) {
+    if (empty($name)) {
+        return 'CR';
+    }
+    $words = explode(' ', trim($name));
+    $letters = '';
+    foreach ($words as $word) {
+        if ($word != '') {
+            $letters .= strtoupper(substr($word, 0, 1));
+        }
+        if (strlen($letters) >= 2) {
+            break;
+        }
+    }
+    if ($letters == '') {
+        return 'CR';
+    }
+    return $letters;
+}
+?>

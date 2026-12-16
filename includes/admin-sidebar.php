@@ -1,49 +1,33 @@
 <?php
-/**
- * Campus Resolve - Admin Sidebar Component
- */
-declare(strict_types=1);
-
-$base = $base ?? './';
+if (!isset($base)) {
+    $base = './';
+}
 $user = current_user();
-$name = $user['name'] ?? 'Administrator';
+$name = 'Administrator';
+if (isset($user['name'])) {
+    $name = $user['name'];
+}
 $initials = user_initials($name);
-$active_nav = $active_nav ?? '';
+if (!isset($active_nav)) {
+    $active_nav = '';
+}
 ?>
 <aside class="sidebar">
   <div>
-    <a class="brand" href="<?= $base ?>index.php">
-      <span class="brand-mark"><svg class="icon" width="15" height="15"><use href="<?= $base ?>icons.svg#i-check" /></svg></span>Campus Resolve
-    </a>
+    <a class="brand" href="<?php echo $base; ?>index.php">Campus Resolve</a>
     <p class="workspace-label">Admin workspace</p>
-    <nav aria-label="Administrator navigation">
-      <a class="side-link <?= $active_nav === 'admin-dashboard' ? 'active' : '' ?>" href="<?= $base ?>admin/dashboard.php">
-        <svg class="icon"><use href="<?= $base ?>icons.svg#i-dashboard" /></svg>Dashboard
-      </a>
-      <a class="side-link <?= $active_nav === 'admin-complaints' ? 'active' : '' ?>" href="<?= $base ?>admin/complaints.php">
-        <svg class="icon"><use href="<?= $base ?>icons.svg#i-doc" /></svg>All Complaints
-      </a>
-      <a class="side-link <?= $active_nav === 'users' ? 'active' : '' ?>" href="<?= $base ?>admin/users.php">
-        <svg class="icon"><use href="<?= $base ?>icons.svg#i-users" /></svg>Users
-      </a>
-      <a class="side-link <?= $active_nav === 'export' ? 'active' : '' ?>" href="<?= $base ?>admin/complaints/export.php">
-        <svg class="icon"><use href="<?= $base ?>icons.svg#i-doc" /></svg>Export CSV
-      </a>
-      <a class="side-link <?= $active_nav === 'admin-profile' ? 'active' : '' ?>" href="<?= $base ?>admin/profile.php">
-        <svg class="icon"><use href="<?= $base ?>icons.svg#i-user" /></svg>Profile
-      </a>
+    <nav>
+      <a class="side-link <?php if ($active_nav == 'admin-dashboard') echo 'active'; ?>" href="<?php echo $base; ?>admin/dashboard.php">Dashboard</a>
+      <a class="side-link <?php if ($active_nav == 'admin-complaints') echo 'active'; ?>" href="<?php echo $base; ?>admin/complaints.php">All Complaints</a>
+      <a class="side-link <?php if ($active_nav == 'users') echo 'active'; ?>" href="<?php echo $base; ?>admin/users.php">Users</a>
+      <a class="side-link <?php if ($active_nav == 'admin-profile') echo 'active'; ?>" href="<?php echo $base; ?>admin/profile.php">Profile</a>
     </nav>
   </div>
   <div class="sidebar-bottom">
-    <a class="side-link" href="<?= $base ?>student/dashboard.php">
-      <svg class="icon"><use href="<?= $base ?>icons.svg#i-dashboard" /></svg>Student view
+    <a class="side-link" href="<?php echo $base; ?>auth/logout.php">Sign out</a>
+    <a class="sidebar-user" href="<?php echo $base; ?>admin/profile.php">
+      <span class="avatar"><?php echo e($initials); ?></span>
+      <div><strong><?php echo e($name); ?></strong><small>Administrator</small></div>
     </a>
-    <a class="side-link" href="<?= $base ?>auth/logout.php">
-      <svg class="icon"><use href="<?= $base ?>icons.svg#i-arrow-left" /></svg>Sign out
-    </a>
-    <div class="sidebar-user">
-      <span class="avatar"><?= e($initials) ?></span>
-      <div><strong><?= e($name) ?></strong><small>Administrator</small></div>
-    </div>
   </div>
 </aside>

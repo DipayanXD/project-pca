@@ -1,48 +1,33 @@
 <?php
-/**
- * Campus Resolve - Student Sidebar Component
- */
-declare(strict_types=1);
-
-$base = $base ?? './';
+if (!isset($base)) {
+    $base = './';
+}
 $user = current_user();
-$name = $user['name'] ?? 'Student';
+$name = 'Student';
+if (isset($user['name'])) {
+    $name = $user['name'];
+}
 $initials = user_initials($name);
-$active_nav = $active_nav ?? '';
+if (!isset($active_nav)) {
+    $active_nav = '';
+}
 ?>
 <aside class="sidebar">
   <div>
-    <a class="brand" href="<?= $base ?>index.php">
-      <span class="brand-mark"><svg class="icon" width="15" height="15"><use href="<?= $base ?>icons.svg#i-check" /></svg></span>Campus Resolve
-    </a>
+    <a class="brand" href="<?php echo $base; ?>index.php">Campus Resolve</a>
     <p class="workspace-label">Student workspace</p>
-    <nav aria-label="Student navigation">
-      <a class="side-link <?= $active_nav === 'dashboard' ? 'active' : '' ?>" href="<?= $base ?>student/dashboard.php">
-        <svg class="icon"><use href="<?= $base ?>icons.svg#i-dashboard" /></svg>Dashboard
-      </a>
-      <a class="side-link <?= $active_nav === 'complaints' ? 'active' : '' ?>" href="<?= $base ?>student/complaints.php">
-        <svg class="icon"><use href="<?= $base ?>icons.svg#i-doc" /></svg>My Complaints
-      </a>
-      <a class="side-link <?= $active_nav === 'submit-complaint' ? 'active' : '' ?>" href="<?= $base ?>student/submit_complaint.php">
-        <svg class="icon"><use href="<?= $base ?>icons.svg#i-file-plus" /></svg>Submit Complaint
-      </a>
-      <a class="side-link <?= $active_nav === 'profile' ? 'active' : '' ?>" href="<?= $base ?>student/profile.php">
-        <svg class="icon"><use href="<?= $base ?>icons.svg#i-user" /></svg>Profile
-      </a>
+    <nav>
+      <a class="side-link <?php if ($active_nav == 'dashboard') echo 'active'; ?>" href="<?php echo $base; ?>student/dashboard.php">Dashboard</a>
+      <a class="side-link <?php if ($active_nav == 'complaints') echo 'active'; ?>" href="<?php echo $base; ?>student/complaints.php">My Complaints</a>
+      <a class="side-link <?php if ($active_nav == 'submit-complaint') echo 'active'; ?>" href="<?php echo $base; ?>student/submit_complaint.php">Submit Complaint</a>
+      <a class="side-link <?php if ($active_nav == 'profile') echo 'active'; ?>" href="<?php echo $base; ?>student/profile.php">Profile</a>
     </nav>
   </div>
   <div class="sidebar-bottom">
-    <?php if (is_admin()): ?>
-      <a class="side-link" href="<?= $base ?>admin/dashboard.php">
-        <svg class="icon"><use href="<?= $base ?>icons.svg#i-settings" /></svg>Admin workspace
-      </a>
-    <?php endif; ?>
-    <a class="side-link" href="<?= $base ?>auth/logout.php">
-      <svg class="icon"><use href="<?= $base ?>icons.svg#i-arrow-left" /></svg>Sign out
+    <a class="side-link" href="<?php echo $base; ?>auth/logout.php">Sign out</a>
+    <a class="sidebar-user" href="<?php echo $base; ?>student/profile.php">
+      <span class="avatar"><?php echo e($initials); ?></span>
+      <div><strong><?php echo e($name); ?></strong><small>Student</small></div>
     </a>
-    <div class="sidebar-user">
-      <span class="avatar"><?= e($initials) ?></span>
-      <div><strong><?= e($name) ?></strong><small>Student</small></div>
-    </div>
   </div>
 </aside>

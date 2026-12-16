@@ -1,146 +1,102 @@
 <?php
-/**
- * Campus Resolve - Admin User Management
- * 
- * Displays all registered student accounts in a simple HTML table
- * with searching capabilities.
- */
-
-declare(strict_types=1);
-
 $base = '../';
 require_once __DIR__ . '/../config/db_connect.php';
-require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/auth_check_admin.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
-// Navigation state
-$active_nav = 'users';
-$crumb_title = 'Users';
-
-// Handle optional search query by student name or email
-$search = trim((string)($_GET['q'] ?? ''));
-
-$sql = "
-    SELECT 
-        `id`,
-        `user_code`,
-        `name`,
-        `email`,
-        `role`,
-        `department`,
-        `created_at`
-    FROM `users`
-    WHERE `role` = 'student'
-";
-$params = [];
-
-if ($search !== '') {
-    $sql .= " AND (`name` LIKE ? OR `email` LIKE ? OR `user_code` LIKE ?)";
-    $params[] = '%' . $search . '%';
-    $params[] = '%' . $search . '%';
-    $params[] = '%' . $search . '%';
+$search = '';
+if (isset($_GET['q'])) {
+    $search = trim($_GET['q']);
+}
+$role = '';
+if (isset($_GET['role'])) {
+    $role = trim($_GET['role']);
 }
 
-$sql .= " ORDER BY `created_at` DESC, `id` DESC";
+$sql = "SELECT id, user_code, name, email, role, department, status, created_at FROM users WHERE 1=1";
+$params = [];
+
+if ($search != '') {
+    $sql .= " AND (name LIKE ? OR email LIKE ? OR user_code LIKE ?)";
+    $params[] = "%$search%";
+    $params[] = "%$search%";
+    $params[] = "%$search%";
+}
+
+if ($role == 'student' || $role == 'admin') {
+    $sql .= " AND role = ?";
+    $params[] = $role;
+}
+
+$sql .= " ORDER BY role ASC, created_at DESC";
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
-$students = $stmt->fetchAll();
+$users = $stmt->fetchAll();
+
+$active_nav = 'users';
+$crumb_title = 'Users';
 ?>
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Manage Users — Campus Resolve Admin</title>
-    <link rel="stylesheet" href="<?= $base ?>assets/css/styles.css" />
-  </head>
-  <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
-    <div class="app-shell">
-      <?php require __DIR__ . '/../includes/admin-sidebar.php'; ?>
-      <div class="app-body">
-        <?php require __DIR__ . '/../includes/header.php'; ?>
-        <main id="main-content" class="app-main">
-          <section class="page-head">
-            <div>
-              <p class="eyebrow">Account directory</p>
-              <h1>Manage Users</h1>
-              <p>Directory of registered student accounts on Campus Resolve.</p>
-            </div>
-          </section>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Users</title>
+  <link rel="stylesheet" href="<?php echo $base; ?>assets/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <?php require __DIR__ . '/../includes/admin-sidebar.php'; ?>
+    <div class="app-body">
+      <?php require __DIR__ . '/../includes/header.php'; ?>
+      <main class="app-main">
+        <h1>Users</h1>
 
-          <section class="panel table-panel">
-            <!-- Search Form -->
-            <form class="table-controls" method="GET" action="users.php">
-              <label class="search-input">
-                <svg class="icon"><use href="<?= $base ?>icons.svg#i-search" /></svg>
-                <input
-                  type="search"
-                  name="q"
-                  value="<?= e($search) ?>"
-                  placeholder="Search by student name or email"
-                  aria-label="Search students"
-                />
-              </label>
-              <div class="filter-row">
-                <button class="button secondary small" type="submit">Search</button>
-                <?php if ($search !== ''): ?>
-                  <a class="button secondary small" href="users.php" style="text-decoration: none;">Reset</a>
-                <?php endif; ?>
-              </div>
-            </form>
+        <section class="panel table-panel">
+          <form class="table-controls" method="GET" action="users.php">
+            <input name="q" value="<?php echo e($search); ?>" placeholder="Search name or email" />
+            <select name="role">
+              <option value="">All roles</option>
+              <option value="student" <?php if ($role == 'student') echo 'selected'; ?>>Student</option>
+              <option value="admin" <?php if ($role == 'admin') echo 'selected'; ?>>Administrator</option>
+            </select>
+            <button class="button secondary small" type="submit">Search</button>
+            <a class="button secondary small" href="users.php">Reset</a>
+          </form>
 
+          <?php if (empty($users)): ?>
+            <p>No users found.</p>
+          <?php else: ?>
             <div class="responsive-table">
-              <?php if (!empty($students)): ?>
-                <table>
-                  <thead>
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Joined</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php foreach ($users as $row): ?>
                     <tr>
-                      <th>Student ID</th>
-                      <th>Student Name</th>
-                      <th>Email</th>
-                      <th>Role</th>
-                      <th>Registration Date</th>
+                      <td><?php echo e($row['user_code']); ?></td>
+                      <td><?php echo e($row['name']); ?></td>
+                      <td><?php echo e($row['email']); ?></td>
+                      <td><?php echo e($row['role']); ?></td>
+                      <td><?php echo e(format_date($row['created_at'], true)); ?></td>
+                      <td><?php echo e($row['status']); ?></td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    <?php foreach ($students as $student): ?>
-                      <tr>
-                        <td data-label="Student ID">
-                          <span class="id-link"><?= e($student['user_code']) ?></span>
-                        </td>
-                        <td data-label="Student Name">
-                          <strong><?= e($student['name']) ?></strong>
-                          <?php if (!empty($student['department'])): ?>
-                            <small><?= e($student['department']) ?></small>
-                          <?php endif; ?>
-                        </td>
-                        <td data-label="Email">
-                          <?= e($student['email']) ?>
-                        </td>
-                        <td data-label="Role">
-                          <?= e(ucfirst($student['role'])) ?>
-                        </td>
-                        <td data-label="Registration Date">
-                          <?= e(format_date($student['created_at'], true)) ?>
-                        </td>
-                      </tr>
-                    <?php endforeach; ?>
-                  </tbody>
-                </table>
-              <?php else: ?>
-                <div class="table-empty">
-                  <h3>No students found</h3>
-                  <p><?= $search !== '' ? 'No student accounts matched your search.' : 'There are currently no registered student accounts.' ?></p>
-                  <?php if ($search !== ''): ?>
-                    <a class="button secondary small" href="users.php" style="text-decoration: none;">View all students</a>
-                  <?php endif; ?>
-                </div>
-              <?php endif; ?>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
             </div>
-          </section>
-        </main>
-      </div>
+          <?php endif; ?>
+        </section>
+      </main>
     </div>
-    <?php require __DIR__ . '/../includes/footer.php'; ?>
+  </div>
+  <?php require __DIR__ . '/../includes/footer.php'; ?>

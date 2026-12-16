@@ -1,19 +1,16 @@
 <?php
-/**
- * Campus Resolve - Shared App Footer
- */
-declare(strict_types=1);
-
-$base = $base ?? './';
+if (!isset($base)) {
+    $base = './';
+}
 $flash = get_flash();
 ?>
-  <div class="toast-region" aria-live="polite" aria-label="Notifications"></div>
-  <script src="<?= $base ?>assets/js/app.js?v=<?= time() ?>" defer></script>
+  <div class="toast-region"></div>
+  <script src="<?php echo $base; ?>assets/js/app.js"></script>
   <?php if ($flash): ?>
     <script>
-      document.addEventListener("DOMContentLoaded", () => {
+      document.addEventListener("DOMContentLoaded", function () {
         if (typeof window.showToast === "function") {
-          window.showToast(<?= json_encode($flash['message']) ?>, <?= json_encode($flash['type']) ?>);
+          window.showToast(<?php echo json_encode($flash['message']); ?>, <?php echo json_encode($flash['type']); ?>);
         }
       });
     </script>
